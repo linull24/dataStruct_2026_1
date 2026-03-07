@@ -1,0 +1,255 @@
+、算法设计
+（一）面试安排（1）
+1）使用数组vst[i]标记简历是否被取走，idx表示X当前所在编号，idy表示Y当前所在编号。
+2）每轮从idx开始按逆时针方向数到第K份未取走的简历作为X的选择；从idy开始按顺时针方向数到第M份未取走的简历作为Y的选择。当前所在位置按第1份计数。
+3）若两人选中同一份简历（idx==idy），只输出一个编号并删除一次；否则按“X, Y”输出并同时删除两份。
+4）删除后，idx沿逆时针方向移动到下一份未取走的简历，idy沿顺时针方向移动到下一份未取走的简历，重复直到全部取完。
+（二）面试安排（2）
+1）由于存在“删除两份后在X前插入新简历”的操作，采用双向循环链表表示圆圈，每个结点包含id、prev、next指针。
+2）xCurrent、yCurrent分别表示X与Y开始计数的位置；每轮X沿next移动k-1步得到xPick，Y沿prev移动m-1步得到yPick。
+3）若xPick==yPick：输出一次并删除该结点；X移动到被删结点的next，Y移动到prev；本轮不插入新简历。
+4）若xPick!=yPick：先记录两人各自“下一份简历”位置，删除两个结点；若仍有简历剩余，则由Z在X前（即xCurrent之前）插入新结点，编号从N+1依次递增，并令X站到新结点前继续下一轮。
+2、源程序代码
+（一）面试安排（1）源程序（C++17）
+#include <bits/stdc++.h>
+using namespace std;
+
+static const int N = 100009;
+int n,k,m,lft,idx,idy;
+bool vst[N];
+
+int nsj(int i,int n){ // 逆时针
+    ++i;
+    if(i>n) i=1;
+    return i;
+}
+int ssj(int i,int n){ // 顺时针
+    --i;
+    if(i<1) i=n;
+    return i;
+}
+
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    cin >> n >> k >> m;
+    lft = n; idx = 1; idy = n;
+    bool firstRound = true;
+
+    while(lft>0){
+        int stp=1;
+        while(stp<k){
+            idx = nsj(idx,n);
+            if(!vst[idx]) ++stp;
+        }
+        stp=1;
+        while(stp<m){
+            idy = ssj(idy,n);
+            if(!vst[idy]) ++stp;
+        }
+
+        if(!firstRound) cout << "; ";
+        firstRound = false;
+
+        if(idx==idy){
+            cout << idx;
+            vst[idx]=1;
+            --lft;
+        }else{
+            cout << idx << ", " << idy;
+            vst[idx]=1;
+            vst[idy]=1;
+            lft -= 2;
+        }
+        if(lft<=0) break;
+
+        do{ idx = nsj(idx,n); }while(vst[idx]);
+        do{ idy = ssj(idy,n); }while(vst[idy]);
+    }
+    cout << "\n";
+    return 0;
+}
+
+（二）面试安排（2）源程序（C++17）
+#include <iostream>
+using namespace std;
+
+struct node {
+    int id;
+    node* prev;
+    node* next;
+};
+
+node* buildCircle(int n) {
+    node* head = 0;
+    node* tail = 0;
+    for (int i = 1; i <= n; i++) {
+        node* cur = new node;
+        cur->id = i;
+        if (head == 0) {
+            head = cur;
+            tail = cur;
+            cur->next = cur;
+            cur->prev = cur;
+        } else {
+            cur->prev = tail;
+            cur->next = head;
+            tail->next = cur;
+            head->prev = cur;
+            tail = cur;
+        }
+    }
+    return head;
+}
+
+node* stepNode(node* start, int step, bool goNext) {
+    node* cur = start;
+    for (int i = 1; i < step; i++) {
+        if (goNext) {
+            cur = cur->next;
+        } else {
+            cur = cur->prev;
+        }
+    }
+    return cur;
+}
+
+bool isRemoved(node* p, node* a, node* b, bool samePick) {
+    if (samePick) {
+        return p == a;
+    }
+    return p == a || p == b;
+}
+
+void removeOne(node*& head, node* target, int& leftCount) {
+    if (leftCount == 1) {
+        delete target;
+        head = 0;
+        leftCount = 0;
+        return;
+    }
+    target->prev->next = target->next;
+    target->next->prev = target->prev;
+    if (head == target) {
+        head = target->next;
+    }
+    delete target;
+    leftCount--;
+}
+
+node* insertBefore(node*& head, node* pos, int newId, int& leftCount) {
+    node* cur = new node;
+    cur->id = newId;
+
+    if (head == 0) {
+        cur->next = cur;
+        cur->prev = cur;
+        head = cur;
+        leftCount = 1;
+        return cur;
+    }
+
+    cur->prev = pos->prev;
+    cur->next = pos;
+    pos->prev->next = cur;
+    pos->prev = cur;
+
+    if (head == pos) {
+        head = cur;
+    }
+
+    leftCount++;
+    return cur;
+}
+
+int main() {
+    int n, k, m;
+    cin >> n >> k >> m;
+
+    node* head = buildCircle(n);
+    int leftCount = n;
+    int nextId = n + 1;
+
+    node* xCurrent = head;
+    node* yCurrent = head->prev;
+
+    bool firstRound = true;
+
+    while (leftCount > 0) {
+        node* xPick = stepNode(xCurrent, k, true);
+        node* yPick = stepNode(yCurrent, m, false);
+
+        if (!firstRound) {
+            cout << "; ";
+        }
+        firstRound = false;
+
+        if (xPick == yPick) {
+            cout << xPick->id;
+
+            if (leftCount == 1) {
+                removeOne(head, xPick, leftCount);
+                break;
+            }
+
+            node* xNext = xPick->next;
+            node* yNext = xPick->prev;
+            removeOne(head, xPick, leftCount);
+            xCurrent = xNext;
+            yCurrent = yNext;
+        } else {
+            cout << xPick->id << ", " << yPick->id;
+
+            if (leftCount == 2) {
+                removeOne(head, xPick, leftCount);
+                removeOne(head, yPick, leftCount);
+                continue;
+            }
+
+            node* xNext = xPick->next;
+            while (isRemoved(xNext, xPick, yPick, false)) {
+                xNext = xNext->next;
+            }
+
+            node* yNext = yPick->prev;
+            while (isRemoved(yNext, xPick, yPick, false)) {
+                yNext = yNext->prev;
+            }
+
+            removeOne(head, xPick, leftCount);
+            removeOne(head, yPick, leftCount);
+
+            if (leftCount > 0) {
+                xCurrent = xNext;
+                yCurrent = yNext;
+                xCurrent = insertBefore(head, xCurrent, nextId, leftCount);
+                nextId++;
+            }
+        }
+    }
+
+    cout << '\n';
+    return 0;
+}
+
+3、实验结果
+（一）面试安排（1）
+输入：10 4 3
+输出：4, 8; 9, 5; 3, 1; 2, 6; 10; 7
+输入：1 1 1
+输出：1
+（二）面试安排（2）
+输入：5 1 1
+输出：1, 5; 6, 4; 7, 3; 8, 2
+输入：2 2 1
+输出：2; 1
+4、算法分析
+（一）面试安排（1）
+时间复杂度：每轮需要在圆圈中向前/向后移动并跳过已删除位置，最坏情况下每轮可能扫描较多位置，总体最坏复杂度约为O(n·(k+m))；当k、m较小且删除后快速跳过时，实际运行接近线性。
+空间复杂度：使用vst数组记录删除状态，额外空间O(n)。
+（二）面试安排（2）
+时间复杂度：每轮计数移动k-1与m-1步，再进行O(1)的删除与插入操作；若轮数为R（R<=n），则总体为O(R·(k+m))。
+空间复杂度：链表结点数为初始n加上插入的结点数（不超过轮数），总体O(n)。
+	5、总结与心得
+本实验通过“面试安排”问题练习了循环结构上的计数、删除与（扩展题）插入操作。实验一（1）用数组+标记方式完成模拟，重点在于正确处理计数起点、跳过已删除简历及输出格式；实验一（2）引入双向循环链表，在删除与插入频繁发生时能以O(1)完成结构维护。实现过程中对指针更新顺序、仅删一次的同点情况以及边界（剩余1份或2份简历）处理更加熟练。
