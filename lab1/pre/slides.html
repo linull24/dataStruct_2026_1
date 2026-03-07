@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="generator" content="pandoc">
+  <meta name="author" content="第18组">
+  <meta name="dcterms.date" content="2026-03-05">
+  <title>数据结构实验一：面试安排</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js@^5/dist/reset.css">
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js@^5/dist/reveal.css">
+  <style>
+    .reveal .sourceCode {  /* see #7635 */
+      overflow: visible;
+    }
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js@^5/dist/theme/sky.css" id="theme">
+  <style>
+    .reveal .slides section {
+      text-align: left;
+    }
+    .reveal h1 { font-size: 1.8em; }
+    .reveal h2 { font-size: 1.45em; }
+    .reveal h3 { font-size: 1.2em; }
+    .reveal h4 { font-size: 1.05em; }
+    .reveal p, .reveal li { font-size: 0.92em; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide">
+  <h1 class="title">数据结构实验一：面试安排</h1>
+  <p class="author">第18组</p>
+  <p class="date">2026-03-05</p>
+</section>
+
+<section id="数据结构实验一" class="slide level1">
+<h1>数据结构实验一</h1>
+<p>面试安排问题（约瑟夫变体 + 动态插入）</p>
+<p>第18组<br />
+数据结构 I</p>
+</section>
+<section class="slide level1">
+
+<h3 id="问题抽象">问题抽象</h3>
+<ul>
+<li>初始有 <code>1..n</code> 份简历，按编号围成环</li>
+<li>指针 <code>X</code> 与 <code>Y</code>
+从同一环上同步移动，但方向相反</li>
+<li>每轮中，<code>X</code> 逆时针找到第 <code>k</code>
+个“未删除”结点</li>
+<li>每轮中，<code>Y</code> 顺时针找到第 <code>m</code>
+个“未删除”结点</li>
+<li>若 <code>X==Y</code>：删除 1 份；否则删除 2 份</li>
+<li>重复直到没有简历（或扩展规则终止）</li>
+</ul>
+</section>
+<section class="slide level1">
+
+<h3 id="计数规则">计数规则</h3>
+<ul>
+<li>“当前所在位置按第 1 个计数”</li>
+<li>这意味着每轮不需要先额外移动一步再计数</li>
+<li>计数对象是“存活结点”而不是“物理下标连续区间”
+删除后下一轮从删除位置的相邻存活结点继续</li>
+</ul>
+<p><span
+class="math inline">\(x_{\text{pick}}=\operatorname{nextAliveCCW}(X,k)\)</span>
+<span
+class="math inline">\(y_{\text{pick}}=\operatorname{nextAliveCW}(Y,m)\)</span></p>
+</section>
+<section class="slide level1">
+
+<h3 id="面试安排1数组标记法">面试安排（1）：数组标记法</h3>
+<p><span class="math inline">\(vst[i]\in\{0,1\}\)</span>：<span
+class="math inline">\(1\)</span> 表示第 <span
+class="math inline">\(i\)</span> 份已删除 <code>idx, idy</code>：当前
+X/Y 所在编号（环形取模） <code>alive</code>：当前剩余数量</p>
+</section>
+<section class="slide level1">
+
+<h3 id="数组法流程">数组法流程</h3>
+<ol type="1">
+<li><code>idx</code> 逆时针扫描，遇到存活结点才计数，直到第
+<code>k</code> 个</li>
+<li><code>idy</code> 顺时针扫描，遇到存活结点才计数，直到第
+<code>m</code> 个</li>
+<li>若 <code>idx==idy</code>，输出一个编号并删除一次</li>
+<li>若 <code>idx!=idy</code>，输出两个编号并删除两次</li>
+<li>从当前位置继续下一轮</li>
+</ol>
+<p><span class="math inline">\(alive=1\)</span> 时，<span
+class="math inline">\(idx\)</span> 与 <span
+class="math inline">\(idy\)</span> 必然最终到同一结点</p>
+</section>
+<section class="slide level1">
+
+<h3 id="数组法复杂度">数组法复杂度</h3>
+<p>记第 <span class="math inline">\(t\)</span> 轮开始时存活数为 <span
+class="math inline">\(a_t\)</span>。</p>
+<p>单轮代价：</p>
+<p>为找第 <span class="math inline">\(k\)</span>
+个存活点，最坏可能跨过删除点并扫描多个位置 当删除分布稀疏时，平均每找到
+1 个存活需要约 <span class="math inline">\(n/a_t\)</span> 次下标移动
+因此，<span class="math inline">\(cost_X(t)\approx
+k\cdot(n/a_t)\)</span> 因此，<span
+class="math inline">\(cost_Y(t)\approx m\cdot(n/a_t)\)</span>
+因此，<span class="math inline">\(cost_t=O((k+m)\cdot
+n/a_t)\)</span></p>
+</section>
+<section class="slide level1">
+
+<p>总轮次：</p>
+<p>每轮至少删 1 个，至多删 2 个 故轮数 <span
+class="math inline">\(T\)</span> 满足 <span class="math inline">\(\lceil
+n/2\rceil \le T \le n\)</span></p>
+<p>总时间：</p>
+<p><span class="math inline">\(\sum_t O((k+m)\cdot n/a_t)\)</span>
+上界可取 <span class="math inline">\(O(n(k+m))\)</span></p>
+<p>空间：</p>
+<p><span class="math inline">\(vst[1..n]\)</span> 与常数辅助变量，<span
+class="math inline">\(O(n)\)</span></p>
+</section>
+<section class="slide level1">
+
+<h3 id="面试安排2动态插入扩展">面试安排（2）：动态插入扩展</h3>
+<p>规则变化：</p>
+<p>当一轮删除了 <strong>两份</strong> 简历后，若仍有剩余， 在
+<code>X</code> 前插入一份新简历 新编号按 <span
+class="math inline">\(n+1,n+2,\ldots\)</span> 递增</p>
+<p>影响：</p>
+<p>规模不再下降 数组法维护成本明显上升</p>
+</section>
+<section class="slide level1">
+
+<h3 id="为什么选双向循环链表">为什么选双向循环链表</h3>
+<p>数组在本题扩展下的问题：</p>
+<p>删除后仍要通过扫描跳过“墓碑位” 插入到“X 前”不是连续尾插，维护复杂</p>
+<p>双向循环链表优势：</p>
+<p>任意已知位置删除：改 2~4 个指针，<span
+class="math inline">\(O(1)\)</span> 任意已知位置前插：改 4 个指针，<span
+class="math inline">\(O(1)\)</span> 环形结构天然匹配“顺/逆时针”移动</p>
+</section>
+<section class="slide level1">
+
+<h3 id="双向循环链表结构">双向循环链表结构</h3>
+<p>结点字段：</p>
+<p><code>id</code>：简历编号 <code>prev</code>：前驱
+<code>next</code>：后继</p>
+<p>全局状态：</p>
+<p><code>X, Y</code>：当前起点指针 <code>alive</code>：存活结点数
+<code>nextId</code>：待分配的新编号</p>
+<p>循环不变量：</p>
+<p>对任意存活结点 <span class="math inline">\(p\)</span>，有 <span
+class="math inline">\(p.next.prev=p\)</span> 且 <span
+class="math inline">\(p.prev.next=p\)</span></p>
+</section>
+<section class="slide level1">
+
+<h3 id="链表算法流程">链表算法流程</h3>
+<ol type="1">
+<li><span class="math inline">\(x_{\text{pick}}\)</span>：从 <span
+class="math inline">\(X\)</span> 出发沿 <code>next</code> 走 <span
+class="math inline">\(k-1\)</span> 步</li>
+<li><span class="math inline">\(y_{\text{pick}}\)</span>：从 <span
+class="math inline">\(Y\)</span> 出发沿 <code>prev</code> 走 <span
+class="math inline">\(m-1\)</span> 步</li>
+<li>若同结点，删一次</li>
+<li>若不同结点，删两次（先保存邻接指针避免悬挂）</li>
+<li>若本轮删两次且 <span class="math inline">\(alive&gt;0\)</span>：在
+<span class="math inline">\(X\)</span> 前插入 <code>nextId++</code></li>
+<li>更新 <span class="math inline">\(X,Y\)</span>
+到合法存活结点，进入下一轮</li>
+</ol>
+</section>
+<section class="slide level1">
+
+<h3 id="链表法复杂度推导">链表法复杂度推导</h3>
+<p>设总轮数为 <span class="math inline">\(R\)</span>。</p>
+<p>单轮代价分解：</p>
+<p>定位：<span class="math inline">\((k-1)+(m-1)\)</span>
+次指针跳转，<span class="math inline">\(O(k+m)\)</span> 删除：1 或 2
+次，<span class="math inline">\(O(1)\)</span>
+插入（仅扩展题且满足条件）：<span
+class="math inline">\(O(1)\)</span></p>
+<p>因此单轮：<span class="math inline">\(O(k+m)\)</span>。</p>
+</section>
+<section class="slide level1">
+
+<p>总时间：</p>
+<p><span class="math inline">\(O(R(k+m))\)</span>
+若无插入（问题1），<span class="math inline">\(R\le n\)</span>，得到
+<span class="math inline">\(O(n(k+m))\)</span> 有插入（问题2），<span
+class="math inline">\(R\)</span> 取决于“删 2 次并插 1 次”的触发频率，
+通常可写为 <span class="math inline">\(R=n+s\)</span>（<span
+class="math inline">\(s\)</span> 为插入次数）</p>
+<p>空间：</p>
+<p>链表结点数与“当前存活 + 历史峰值”同阶，<span
+class="math inline">\(O(n+s)\)</span></p>
+</section>
+<section class="slide level1">
+
+<h3 id="方法对比">方法对比</h3>
+<p>数组标记法 Pro：实现直接，便于调试与可视化
+Con：依赖扫描跳过删除位，扩展插入不自然 双向循环链表
+Pro：删除/插入局部修改，动态结构更稳定
+Con：指针维护复杂，调试成本高于数组</p>
+</section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/reveal.js@^5/dist/reveal.js"></script>
+
+  <!-- reveal.js plugins -->
+  <script src="https://unpkg.com/reveal.js@^5/plugin/notes/notes.js"></script>
+  <script src="https://unpkg.com/reveal.js@^5/plugin/search/search.js"></script>
+  <script src="https://unpkg.com/reveal.js@^5/plugin/zoom/zoom.js"></script>
+  <script src="https://unpkg.com/reveal.js@^5/plugin/math/math.js"></script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+        // Display controls in the bottom right corner
+        controls: true,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: true,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'bottom-right',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: false,
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: false,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: true,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'default',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: true,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'slide',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'default',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'fade',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+
+        // reveal.js plugins
+        plugins: [
+          RevealMath,
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    </body>
+</html>
